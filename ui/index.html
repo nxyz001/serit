@@ -1,14 +1,15 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Şerit</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' serit:; img-src 'self' serit: blob: data:; media-src 'self' serit: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' serit:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' serit:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' serit: blob: data:; media-src 'self' serit: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' serit:">
 <link rel="stylesheet" href="style.css"></head><body>
 <div id="home">
   <canvas id="cv" tabindex="0" aria-label="Bölümler. Yukarı ve aşağı oklarla bölüm, sol ve sağ oklarla sahne seç, Enter ile izle."></canvas>
   <div id="over" aria-hidden="true"></div>
   <header><button id="title"></button><nav><button id="bColor">Renkle ara</button><button id="bRoots">Klasörler</button></nav></header>
   <div id="palette" hidden></div>
-  <section id="info"><div id="num"></div><div id="side"><p id="line"></p><div id="acts"><button id="go" class="solid"></button><button id="skip" class="switch" role="switch"><i></i><span></span></button></div></div></section>
+  <section id="info"><div id="num"></div><div id="side"><p id="line"></p><div id="acts"><button id="go" class="solid"></button><button id="retry" hidden>Yeniden dene</button><button id="skip" class="switch" role="switch"><i></i><span></span></button></div></div></section>
   <p id="sum"></p>
   <div id="empty" hidden></div>
+  <div id="uyari" role="alert" hidden></div>
 </div>
 <div id="fly" hidden></div>
 <div id="player" hidden>

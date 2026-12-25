@@ -30,7 +30,8 @@ export async function load(ep) {
   const d0 = S.data.get(ep.id); if (d0 && (d0.full || d0.loading)) return d0;
   if (!ep.meta) { if (!d0) S.data.set(ep.id, blank(ep, 1420)); return S.data.get(ep.id); }
   const d = d0 && Math.abs(d0.dur - ep.meta.duration) < 2 ? d0 : blank(ep, ep.meta.duration); d.loading = true; S.data.set(ep.id, d);
-  const b = new Uint8Array(await (await fetch('serit://app/data/' + ep.id + '.bin')).arrayBuffer()), n = ep.meta.n;
+  const r = await fetch('serit://app/data/' + ep.id + '.bin').catch(() => null); if (!r || !r.ok) { S.data.delete(ep.id); return d; } // bozuk çözümleme yeniden yapılır
+  const b = new Uint8Array(await r.arrayBuffer()), n = ep.meta.n;
   d.n = n; d.cols = b.subarray(0, n * ROWS * 3); d.raw = b.subarray(n * ROWS * 3); loudness(d, d.raw); fillCards(d, 0, n); d.full = true; d.loading = false; if (S.filter) match(d); wake(); return d;
 }
 window.api.onChunk(m => {
@@ -54,6 +55,7 @@ let first = true;
 function apply(st) {
   const old = S.serie && S.serie.id, keep = cur() && cur().id; S.state = st;
   S.serie = st.series.find(s => s.id === (old || st.last)) || st.series[0] || null;
+  $('#uyari').hidden = !st.notice; if (st.notice) $('#uyari').replaceChildren(el('span', { textContent: st.notice }), el('button', { textContent: 'Tamam', on: { click: () => api.noticeOk() } }));
   $('#empty').hidden = !!S.serie || st.scanning; $('#info').hidden = $('#sum').hidden = !S.serie; $('#title').hidden = $('#bColor').hidden = !S.serie;
   if (!S.serie) { $('#empty').replaceChildren(el('h1', { textContent: st.roots.length ? 'Bu klasörlerde video yok' : 'Videolarının durduğu klasörü seç' }), el('p', { textContent: 'Şerit her bölümü bir kez okur; renklerini, sesini ve tekrar eden kısımlarını çıkarır. Dosyalarına dokunmaz, internete bağlanmaz.' }), el('button', { className: 'solid', textContent: 'Klasör seç', on: { click: () => api.pick() } })); wake(); return; }
   if (first || S.serie.id !== old) {
@@ -71,9 +73,10 @@ function info() {
   const p = ep.progress, go = $('#go'), work = S.data.get(ep.id);
   go.disabled = false; go.textContent = p && seen(ep) ? 'Yeniden izle' : p && p.t > 20 ? 'Devam et' : 'İzle';
   $('#line').textContent = ep.status === 'error' ? 'Bu dosya okunamadı' : !ep.meta ? (ep.status === 'work' ? 'Kartlar diziliyor' + (work && work.pct ? ', %' + Math.round(work.pct * 100) : '') : 'Sırada, birazdan dizilecek') : p && seen(ep) ? 'İzledin, ' + span(kept(ep)) : p && p.t > 20 ? 'Kaldığın yer ' + clock(p.t) + ', ' + span(kept(ep, p.t)) + ' var' : span(kept(ep));
+  $('#retry').hidden = ep.status !== 'error';
   const sk = $('#skip'), save = skipped(ep); sk.hidden = !save; sk.setAttribute('aria-checked', !!st.settings.skip); sk.querySelector('span').textContent = 'Tekrarları atla, ' + exact(save) + ' kazan';
   const R = eps().filter(e => e.meta), T = R.reduce((a, e) => a + e.meta.duration, 0), C = R.reduce((a, e) => a + skipped(e), 0), bad = eps().filter(e => e.status === 'error').length, left = eps().length - R.length - bad;
-  $('#sum').textContent = S.serie.type === 'movie' && !R.length ? '' : left && S.serie.type !== 'movie' ? eps().length + ' bölümün ' + R.length + ' tanesi dizildi' : S.serie.type === 'movie' ? span(T) : eps().length + ' bölüm, ' + span(T) + (C ? '. ' + span(C) + ' kadarı tekrar.' : '') + (bad ? ' ' + bad + ' dosya okunamadı.' : '');
+  $('#sum').textContent = S.serie.type === 'movie' && !R.length ? '' : left && S.serie.type !== 'movie' ? eps().length + ' bölümün ' + R.length + ' tanesi dizildi' : S.serie.type === 'movie' ? span(T) : eps().length + ' bölüm, ' + span(T) + (C ? '. ' + span(C) + ' kadarı tekrar.' : '') + (bad ? (C ? ' ' : '. ') + bad + ' dosya okunamadı.' : '');
 }
 
 /* ---------- sahne ---------- */
@@ -155,7 +158,7 @@ let acc = 0, wheelT = 0;
 addEventListener('wheel', e => { if (playerOpen() || $('#dlg').open) return; const n = performance.now(); if (n - wheelT > 260) acc = 0; wheelT = n; acc += e.deltaY; if (Math.abs(acc) >= 80) { focusEp(S.focus + Math.sign(acc)); acc = 0; } }, { passive: true });
 export function focusEp(i) { i = clamp(i, 0, eps().length - 1); if (i === S.focus) return; S.focus = i; moved = false; for (const e of near()) load(e); info(); labels(); rest(); api.focus(S.serie.id, cur().id); }
 export function start(t, exactT) { const ep = cur(); if (!ep) return; if (t == null) { t = resume(ep); const d = S.data.get(ep.id); if (d) lens.tc = lens.c = clamp(t / d.step, 0, d.cards - 1); } openPlayer(ep, t, exactT, cardRect()); }
-$('#go').onclick = () => start();
+$('#go').onclick = () => start(); $('#retry').onclick = () => cur() && api.retry(cur().id);
 $('#skip').onclick = () => api.set('skip', !S.state.settings.skip);
 addEventListener('keydown', e => {
   if (playerOpen() || $('#dlg').open || e.target.matches('button,input') && (e.key === 'Enter' || e.key === ' ')) return;
@@ -200,8 +203,8 @@ $('#title').onclick = () => {
   q.oninput = draw; draw(); dlg.replaceChildren(q, list); dlg.showModal();
 };
 $('#bRoots').onclick = () => {
-  const draw = () => dlg.replaceChildren(el('h2', { textContent: 'Klasörler' }), el('p', { textContent: 'Buradaki videolar okunur, hiçbiri değiştirilmez ya da taşınmaz.' }), ...S.state.roots.map(r => el('div', { className: 'row' }, el('span', { textContent: r.path }), el('button', { className: 'txt', textContent: 'Listeden çıkar', on: { click: async () => { await api.dropRoot(r.path); S.state = await api.state(); draw(); } } }))), el('div', { className: 'foot' }, el('button', { className: 'solid', textContent: 'Klasör ekle', on: { click: async () => { if (await api.pick()) dlg.close(); } } }), el('button', { className: 'txt', textContent: 'Kapat', on: { click: () => dlg.close() } })));
+  const draw = () => dlg.replaceChildren(el('h2', { textContent: 'Klasörler' }), el('p', { textContent: 'Buradaki videolar okunur, hiçbiri değiştirilmez ya da taşınmaz. Listeden çıkardığın klasörün küçük resimleri silinir, kaldığın yerler durur.' }), ...S.state.roots.map(r => el('div', { className: 'row' }, el('span', { textContent: r.path }), el('button', { className: 'txt', textContent: 'Listeden çıkar', on: { click: async () => { await api.dropRoot(r.path); S.state = await api.state(); draw(); } } }))), el('div', { className: 'foot' }, el('button', { className: 'solid', textContent: 'Klasör ekle', on: { click: async () => { if (await api.pick()) dlg.close(); } } }), el('button', { className: 'txt', textContent: 'Kapat', on: { click: () => dlg.close() } })));
   draw(); dlg.showModal();
 };
-window.api.onState(apply); window.__s = { S, lens, scene, focusEp, start, color, palette, focusTime, swatches, runs };
+window.api.onState(apply); if (window.api.test) window.__s = { S, lens, scene, focusEp, start, color, palette, focusTime, swatches, runs };
 apply(await window.api.state()); cv.focus({ preventScroll: true });
