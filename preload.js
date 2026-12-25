@@ -1,0 +1,7 @@
+'use strict';
+const { contextBridge, ipcRenderer: i } = require('electron');
+const api = {};
+for (const n of ['state', 'pick', 'drop-root', 'set', 'focus', 'progress', 'marks', 'subs', 'sub', 'external', 'retry', 'playing', 'full', 'lights', 'shot', 'reveal'])
+  api[n.replace(/-(\w)/g, (_, c) => c.toUpperCase())] = (...a) => i.invoke(n, ...a);
+for (const n of ['state', 'chunk', 'full']) api['on' + n[0].toUpperCase() + n.slice(1)] = f => i.on(n, (e, p) => f(p));
+contextBridge.exposeInMainWorld('api', api);
