@@ -46,11 +46,15 @@ function fakeSafe(d) {
   const k = Buffer.from(s.os_crypt.encrypted_key, 'base64'); return { isEncryptionAvailable: () => true, encryptString: x => V.seal(k, 'os', Buffer.from(x)), decryptString: b => { if (!V.isSealed(b)) throw 0; return V.open(k, 'os', b).toString(); } };
 }
 test('anahtar: Local State silinse de bozulsa da kayıt açılır', t => {
-  const d = tmp(t), a = KEY.loadKey(d, fakeSafe(d)); A.ok(a.fresh); A.ok(KEY.rememberOs(d));
+  const d = tmp(t), a = KEY.loadKey(d, fakeSafe(d)); A.ok(a.fresh); A.ok(!ls(d).includes('anahtar.json')); A.ok(KEY.rememberOs(d, a.rec));
   for (const boz of [() => fs.rmSync(path.join(d, 'Local State')), () => fs.writeFileSync(path.join(d, 'Local State'), '{"os_cr'), () => fs.writeFileSync(path.join(d, 'anahtar.json'), ''), () => fs.rmSync(path.join(d, 'anahtar.yedek.json'))]) {
     boz(); KEY.repairOs(d); const b = KEY.loadKey(d, fakeSafe(d)); A.ok(!b.fresh); A.ok(b.key.equals(a.key));
   }
 });
 test('anahtar gerçekten kaybolursa eski dosyalar saklanır', t => {
-  const d = tmp(t); KEY.loadKey(d, fakeSafe(d)); fs.rmSync(path.join(d, 'Local State')); const b = KEY.loadKey(d, fakeSafe(d)); A.ok(b.lost && b.fresh); A.equal(ls(d).filter(f => f.startsWith('acilamayan-')).length, 2);
+  const d = tmp(t), a = KEY.loadKey(d, fakeSafe(d)); KEY.rememberOs(d, a.rec); fs.writeFileSync(path.join(d, 'anahtar.json'), JSON.stringify({ k: a.rec.k })); fs.copyFileSync(path.join(d, 'anahtar.json'), path.join(d, 'anahtar.yedek.json')); fs.rmSync(path.join(d, 'Local State')); const b = KEY.loadKey(d, fakeSafe(d)); A.ok(b.lost && b.fresh); A.equal(ls(d).filter(f => f.startsWith('acilamayan-')).length, 2);
+});
+test('ilk açılış: anahtar diske inene kadar kayıt bekler, sonra yazılır', t => {
+  const d = tmp(t), s = new Store(d, K); s.load(); s.hold = true; s.data.roots.push({ path: 'D:/a', type: 'anime' }); A.ok(s.flush()); A.deepEqual(ls(d), []);
+  s.hold = false; A.ok(s.flush()); const b = new Store(d, K); b.load(); A.equal(b.data.roots.length, 1);
 });

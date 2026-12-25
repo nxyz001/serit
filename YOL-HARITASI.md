@@ -4,6 +4,25 @@ Hazırlanma: 25 Aralık 2026. Fiyat ve kurallar bu tarihte okunan sayfalardan; s
 
 İşaretler: **[denendi]** bu bilgisayarda deneyerek gördüm. **[kodda]** kodu okuyarak gördüm, henüz denemedim. **[senin işin]** kimlik, para, sözleşme ya da şifre gerektirdiği için senin yapman gereken adım.
 
+## 0. İlerleme
+
+**Aşama 0: bitti (25 Aralık 2026).** `serit` klasörü sürüm takibinde; ticari çalışma öncesi hâl `v1.0.0` etiketiyle duruyor. Testler tek komutla çalışıyor: `npm test`.
+
+**Aşama 1: ffmpeg dışında bitti.** Kod 1.1.0 sürümünde, henüz kurulum dosyası çıkarılmadı.
+
+| Sorun (3. bölüm) | Durum |
+|---|---|
+| 1 Kayıt kaybı | Kapandı. İki yedek var, bozuk dosya saklanıyor, kullanıcıya haber veriliyor |
+| 4, 5 ffmpeg | **Açık.** Aday: BtbN derlemesi, ffmpeg 9.1, LGPL, 80,8 MB; indirme onayı bekliyor. Eskisi bu arada yalnızca yerel dosya ve bilinen video kaplarıyla sınırlandı |
+| 6, 7 Dışarıdan müdahale | Kapandı. Yayın ayarlı pakette denendi |
+| 8 Takılan işçi | Kapandı. Çöken veya takılan iş diğerlerini bekletmiyor |
+| 9 Artık dosyalar | Kapandı. Disk çıkarılınca silinmiyor, video silinince siliniyor |
+| Şifreleme | Eklendi. Geçmiş, klasör yolları ve küçük resimler Windows hesabına bağlı anahtarla şifreli |
+
+Denemede bulunup düzeltilenler: bozuk zaman damgalı videonun çözümlemeyi uzatması, yanlış süre yazan dosyanın bellek tüketebilmesi, ilk açılışta ani kapanmada anahtarın kaybolması.
+
+Bilinen sınırlar: kayıtlar başka bilgisayara veya başka Windows hesabına kopyalanınca açılmaz; dışa aktarma Aşama 3'te. ffmpeg ayrı süreçte çalışıyor ama Windows yetkileri ayrıca kısılmadı. 2, 3 ve 10 numaralı sorunlar sonraki aşamalarda.
+
 ## 1. Kısa sonuç
 
 - Şerit satılabilir bir ürüne dönüşebilir, ama **bugünkü hâliyle satılmamalı.** Önce kayıt kaybı, sessiz oynayan videolar ve güvenlik kapatılmalı.

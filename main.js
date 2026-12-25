@@ -20,13 +20,13 @@ const FIRST = app.requestSingleInstanceLock(); if (!FIRST) app.quit(); else KEY.
 
 const FFMPEG = app.isPackaged ? path.join(process.resourcesPath, 'bin', 'ffmpeg.exe') : path.join(__dirname, 'bin', 'ffmpeg.exe');
 const VERSION = 4; // lib/analyze.js ile aynı
-let win, DIR, STORE, K = null, data, notice = null, items = [], scanning = false, again = false;
+let win, DIR, STORE, K = null, rec = null, data, notice = null, items = [], scanning = false, again = false;
 const byId = new Map(), keys = new Set(), sha = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 16);
 
 /* ---------- kayıt ---------- */
 function loadStore() {
-  const dir = app.getPath('userData'), k = KEY.loadKey(dir, safeStorage); K = k.key;
-  STORE = new Store(dir, K); data = STORE.load(); notice = STORE.notice;
+  const dir = app.getPath('userData'), k = KEY.loadKey(dir, safeStorage); K = k.key; rec = k.rec || null;
+  STORE = new Store(dir, K); STORE.hold = !!rec; data = STORE.load(); notice = STORE.notice;
   if (k.lost && !notice) notice = 'Bu bilgisayarın kayıt anahtarı açılamadı. Eski kayıtların silinmedi ama okunamıyor.';
   if (k.off && !notice) notice = 'Windows şifrelemesi kullanılamıyor. Kayıtların bu oturumda şifresiz tutuluyor.';
   if (STORE.legacy && K) data.sealed = false;
@@ -44,7 +44,8 @@ function save(now) {
 // Anahtar zinciri diske tam inmeden şifresiz eski dosyalara dokunma: güç kesilirse kayıt okunamaz kalırdı.
 let settled = false;
 async function settle() {
-  if (settled || !K || !KEY.rememberOs(app.getPath('userData'))) return false; settled = true;
+  if (settled || !K || !KEY.rememberOs(app.getPath('userData'), rec)) return false; settled = true;
+  if (rec) { rec = null; STORE.hold = false; STORE.flush(); }
   if (STORE.legacy && STORE.flush()) STORE.dropLegacy();
   if (!data.sealed) try { const { left } = await run({ type: 'seal' }); if (!left) { data.sealed = true; save(); } } catch (e) { console.error('şifreleme', e); }
   return true;
@@ -248,7 +249,7 @@ app.whenReady().then(async () => {
   });
   on('reveal', f => { f = path.resolve(String(f)); if (path.dirname(f) === path.join(app.getPath('pictures'), 'Şerit') && /\.png$/i.test(f)) shell.showItemInFolder(f); });
   create(); watch(); rescan();
-  const t = setInterval(async () => { if (await settle() || settled || !K) clearInterval(t); }, 5000);
+  const t = setInterval(async () => { if (await settle() || settled || !K) clearInterval(t); }, 1000);
 });
-app.on('before-quit', () => { if (STORE) save(true); for (const w of pool) w.t.postMessage({ type: 'stop' }); });
+app.on('before-quit', () => { if (STORE) { if (STORE.hold) { KEY.rememberOs(app.getPath('userData'), rec, true); STORE.hold = false; } save(true); } for (const w of pool) w.t.postMessage({ type: 'stop' }); });
 app.on('window-all-closed', () => app.quit());
