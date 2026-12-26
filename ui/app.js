@@ -1,10 +1,11 @@
 import { Scene, L, zOf } from './scene.js';
-import { openPlayer, playerOpen } from './player.js';
+import { openPlayer, closePlayer, playerOpen } from './player.js';
+import { el, t, useLang, pct, missing } from './dil.js';
+import { titles, list, roots, settings, refresh } from './pencere.js';
 export const $ = s => document.querySelector(s);
-export const el = (t, o = {}, ...c) => { const e = document.createElement(t); for (const [k, v] of Object.entries(o)) k === 'on' ? Object.entries(v).forEach(([n, f]) => e.addEventListener(n, f)) : k in e && k !== 'style' ? e[k] = v : e.setAttribute(k, v); e.append(...c); return e; };
 export const clock = s => { s = Math.max(0, Math.round(s)); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0, x = String(s % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + x : m + ':' + x; };
-export const span = s => { const m = Math.round(s / 60), h = m / 60 | 0; return h ? h + ' sa' + (m % 60 ? ' ' + m % 60 + ' dk' : '') : Math.max(1, m) + ' dk'; };
-const exact = s => { s = Math.round(s); const m = s / 60 | 0; return (m ? m + ' dk ' : '') + (s % 60 ? s % 60 + ' sn' : ''); };
+export const span = s => { const m = Math.round(s / 60), h = m / 60 | 0; return h ? t('{0} sa', h) + (m % 60 ? ' ' + t('{0} dk', m % 60) : '') : t('{0} dk', Math.max(1, m)); };
+const exact = s => { s = Math.round(s); const m = s / 60 | 0; return ((m ? t('{0} dk', m) + ' ' : '') + (s % 60 ? t('{0} sn', s % 60) : '')).trim(); };
 export const SEG = { opening: 'Opening', ending: 'Ending', recap: 'Özet' };
 export const S = { state: null, serie: null, focus: 0, pos: 0, data: new Map(), filter: null };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -46,41 +47,48 @@ window.api.onChunk(m => {
 /* ---------- durum ---------- */
 export const eps = () => S.serie ? S.serie.eps : [];
 export const cur = () => eps()[S.focus];
-export const numOf = ep => S.serie.type === 'movie' ? '' : (S.serie.eps.some(e => e.season !== ep.season) ? (ep.season || 'Ö') + 'x' : '') + (ep.n ?? '');
+export const numOf = ep => S.serie.type === 'movie' ? '' : (S.serie.eps.some(e => e.season !== ep.season) ? (ep.season || t('Ö')) + 'x' : '') + (ep.n ?? '');
 const skipped = ep => ep.segs.reduce((a, s) => a + s.end - s.start, 0);
 const kept = (ep, from = 0) => { const D = ep.meta.duration; let t = D - from; if (S.state.settings.skip) for (const s of ep.segs) t -= Math.max(0, s.end - Math.max(from, s.start)); return Math.max(0, t); };
-const seen = ep => { const p = ep.progress, e = ep.segs.find(s => s.kind === 'ending'); return !!p && (p.w || !!(e && p.t >= e.start - 3)); };
+export const seen = ep => { const p = ep.progress, e = ep.segs.find(s => s.kind === 'ending'); return !!p && (p.w || !!(e && p.t >= e.start - 3)); };
 export const resume = ep => { const p = ep.progress; if (p && !seen(ep) && p.t > 20) return p.t; let t = 0; if (S.state.settings.skip) for (const s of ep.segs) if (s.start < t + 12) t = Math.max(t, s.end); return t; };
 let first = true;
 function apply(st) {
   const old = S.serie && S.serie.id, keep = cur() && cur().id; S.state = st;
   S.serie = st.series.find(s => s.id === (old || st.last)) || st.series[0] || null;
-  $('#uyari').hidden = !st.notice; if (st.notice) $('#uyari').replaceChildren(el('span', { textContent: st.notice }), el('button', { textContent: 'Tamam', on: { click: () => api.noticeOk() } }));
-  $('#empty').hidden = !!S.serie || st.scanning; $('#info').hidden = $('#sum').hidden = !S.serie; $('#title').hidden = $('#bColor').hidden = !S.serie;
-  if (!S.serie) { $('#empty').replaceChildren(el('h1', { textContent: st.roots.length ? 'Bu klasörlerde video yok' : 'Videolarının durduğu klasörü seç' }), el('p', { textContent: 'Şerit her bölümü bir kez okur; renklerini, sesini ve tekrar eden kısımlarını çıkarır. Dosyalarına dokunmaz, internete bağlanmaz.' }), el('button', { className: 'solid', textContent: 'Klasör seç', on: { click: () => api.pick() } })); wake(); return; }
+  $('#uyari').hidden = !st.notice; if (st.notice) $('#uyari').replaceChildren(el('span', { textContent: t(st.notice) }), el('button', { textContent: t('Tamam'), on: { click: () => api.noticeOk() } }));
+  $('#empty').hidden = !!S.serie || st.scanning; $('#info').hidden = $('#sum').hidden = !S.serie; $('#title').hidden = $('#bColor').hidden = $('#bList').hidden = $('#dip').hidden = !S.serie;
+  const lost = st.roots.filter(r => !r.ok).length; $('#bRoots').textContent = lost ? t('Klasörler ({0} bulunamıyor)', lost) : t('Klasörler'); refresh();
+  if (!S.serie) { $('#empty').replaceChildren(el('h1', { textContent: lost ? t('Video klasörün yerinde yok') : st.roots.length ? t('Bu klasörlerde video yok') : t('Videolarının durduğu klasörü seç') }), el('p', { textContent: lost ? t('Harici diskteyse diski tak, Şerit kendisi fark eder. Taşıdıysan yeni yerini göster; kaldığın yerler korunur.') : t('Şerit her bölümü bir kez okur; renklerini, sesini ve tekrar eden kısımlarını çıkarır. Dosyalarına dokunmaz, internete bağlanmaz.') }), el('button', { className: 'solid', textContent: lost ? t('Klasörleri göster') : t('Klasör seç'), on: { click: () => lost ? roots() : api.pick() } })); wake(); return; }
+  opened(st); if (S.serie.id !== old && playerOpen()) return;
   if (first || S.serie.id !== old) {
     first = false; const L0 = eps(); let i = -1, at = 0; L0.forEach((e, k) => { if (e.progress && (e.progress.at || 1) > at) { at = e.progress.at || 1; i = k; } });
     if (i >= 0 && seen(L0[i]) && L0[i + 1]) i++; S.focus = S.pos = Math.max(0, i); rest();
   } else if (keep) { const i = eps().findIndex(e => e.id === keep); S.focus = i >= 0 ? i : clamp(S.focus, 0, eps().length - 1); }
   for (const e of near()) load(e);
   info(); labels(); wake(); if (!moved) rest(); api.focus(S.serie.id, cur().id);
+  if (document.body.classList.contains('sade')) plain();
 }
+// sade görünüm: sahne yerine düz bölüm listesi
+function plain() { over.removeAttribute('aria-hidden'); over.replaceChildren(el('div', { className: 'duz' }, ...eps().map((e, i) => el('button', { className: i === S.focus ? 'simdi' : '', 'aria-pressed': i === S.focus, on: { click: () => { focusEp(i); plain(); }, dblclick: () => start() } }, el('b', { textContent: numOf(e) }), el('span', { textContent: e.name }), el('small', { textContent: seen(e) ? t('izledin') : e.meta ? clock(e.meta.duration) : '' }))))); }
 const near = () => eps().slice(Math.max(0, S.focus - 4), S.focus + 10);
 function info() {
   const ep = cur(); if (!ep) return; const st = S.state;
   $('#title').textContent = S.serie.title; $('#title').classList.toggle('tek', st.series.length < 2);
   const n = numOf(ep); $('#num').textContent = n || S.serie.title; $('#num').classList.toggle('uzun', !n);
   const p = ep.progress, go = $('#go'), work = S.data.get(ep.id);
-  go.disabled = false; go.textContent = p && seen(ep) ? 'Yeniden izle' : p && p.t > 20 ? 'Devam et' : 'İzle';
-  $('#line').textContent = ep.status === 'error' ? 'Bu dosya okunamadı' : !ep.meta ? (ep.status === 'work' ? 'Kartlar diziliyor' + (work && work.pct ? ', %' + Math.round(work.pct * 100) : '') : 'Sırada, birazdan dizilecek') : p && seen(ep) ? 'İzledin, ' + span(kept(ep)) : p && p.t > 20 ? 'Kaldığın yer ' + clock(p.t) + ', ' + span(kept(ep, p.t)) + ' var' : span(kept(ep));
+  go.disabled = false; go.textContent = p && seen(ep) ? t('Yeniden izle') : p && p.t > 20 ? t('Devam et') : t('İzle'); $('#seen').textContent = seen(ep) ? t('İzlemedim yap') : t('İzledim yap');
+  $('#line').textContent = ep.status === 'error' ? t('Bu dosya okunamadı') : !ep.meta ? (ep.status === 'work' ? t('Kartlar diziliyor') + (work && work.pct ? ', ' + pct(work.pct) : '') : !st.settings.analyze ? t('Çözümleme duraklatıldı, yine de izleyebilirsin') : t('Sırada, yine de izleyebilirsin')) : p && seen(ep) ? t('İzledin, {0}', span(kept(ep))) : p && p.t > 20 ? t('Kaldığın yer {0}, {1} var', clock(p.t), span(kept(ep, p.t))) : span(kept(ep));
   $('#retry').hidden = ep.status !== 'error';
-  const sk = $('#skip'), save = skipped(ep); sk.hidden = !save; sk.setAttribute('aria-checked', !!st.settings.skip); sk.querySelector('span').textContent = 'Tekrarları atla, ' + exact(save) + ' kazan';
+  const sk = $('#skip'), save = skipped(ep); sk.hidden = !save; sk.setAttribute('aria-checked', !!st.settings.skip); sk.querySelector('span').textContent = t('Tekrarları atla, {0} kazan', exact(save));
   const R = eps().filter(e => e.meta), T = R.reduce((a, e) => a + e.meta.duration, 0), C = R.reduce((a, e) => a + skipped(e), 0), bad = eps().filter(e => e.status === 'error').length, left = eps().length - R.length - bad;
-  $('#sum').textContent = S.serie.type === 'movie' && !R.length ? '' : left && S.serie.type !== 'movie' ? eps().length + ' bölümün ' + R.length + ' tanesi dizildi' : S.serie.type === 'movie' ? span(T) : eps().length + ' bölüm, ' + span(T) + (C ? '. ' + span(C) + ' kadarı tekrar.' : '') + (bad ? (C ? ' ' : '. ') + bad + ' dosya okunamadı.' : '');
+  $('#sum').textContent = S.serie.type === 'movie' && !R.length ? '' : left && S.serie.type !== 'movie' ? t('{0} bölümün {1} tanesi dizildi', eps().length, R.length) : S.serie.type === 'movie' ? span(T) : t('{0} bölüm', eps().length) + ', ' + span(T) + (C ? '. ' + t('{0} kadarı tekrar.', span(C)) : '') + (bad ? (C ? ' ' : '. ') + t('{0} dosya okunamadı.', bad) : '');
+  const q = st.queue, qp = $('#qp'); qp.hidden = !q.left; $('#qs').textContent = !q.left ? '' : !st.settings.analyze ? t('{0} bölüm bekliyor', q.left) : q.saver ? t('Pildesin, {0} bölüm fişe takınca çözümlenecek', q.left) : q.eta > 50 ? t('{0} bölüm sırada, yaklaşık {1}', q.left, span(q.eta)) : t('{0} bölüm sırada', q.left); qp.textContent = st.settings.analyze ? t('Duraklat') : t('Sürdür');
 }
 
 /* ---------- sahne ---------- */
-export const scene = new Scene($('#cv'));
+let sc; try { if (window.api.test && sessionStorage.sade) throw new Error('deneme'); sc = new Scene($('#cv')); } catch (e) { console.warn('sade görünüm', e.message); document.body.classList.add('sade'); sc = { slots: new Set(), pan: 0, open: null, setCols() {}, draw() {}, project: () => [0, 0], worldX: () => 0 }; } // ekran kartı yetmezse
+export const scene = sc;
 const lens = { c: 0, tc: 0, s: 0, ts: 1 }; let moved = false, raf = 0, hoverK = 0;
 scene.onDirty = () => wake();
 export function wake() { if (!raf && !(playerOpen())) raf = requestAnimationFrame(frame); }
@@ -110,20 +118,20 @@ function frame(now) {
 /* yazılar: kamera yana dönmediği için şeridin önü ekranda düz bir çizgidir */
 const over = $('#over'); let nodes = [];
 function labels() {
-  over.replaceChildren(); nodes = []; if (!S.serie) return;
+  if (document.body.classList.contains('sade')) { nodes = []; return S.serie && plain(); } over.replaceChildren(); nodes = []; if (!S.serie) return;
   eps().forEach((ep, i) => {
     if (i < S.focus - 4 || i > S.focus + 9) return;
     const d = S.data.get(ep.id), dur = ep.meta ? ep.meta.duration : 1420, add = (n, f) => { over.append(n); nodes.push([n, i, f]); }, X = t => -L / 2 + L * clamp(t / dur, 0, 1);
-    const wait = ep.status === 'work' ? (d && d.pct ? '%' + Math.round(d.pct * 100) : 'okunuyor') : ep.status === 'error' ? 'okunamadı' : seen(ep) ? 'izledin' : '';
+    const wait = ep.status === 'work' ? (d && d.pct ? pct(d.pct) : t('okunuyor')) : ep.status === 'error' ? t('okunamadı') : seen(ep) ? t('izledin') : '';
     if (numOf(ep)) { const n = el('div', { className: 'ep' }, numOf(ep)); if (wait) n.append(el('small', { textContent: wait })); add(n, k => { const p = scene.project(-L / 2 - .22, 0, zOf(k)); return [p[0], p[1] + 6]; }); }
     if (i === S.focus && ep.meta) {
       const y = k => scene.project(0, 0, .16 + zOf(k))[1], x = (t, k) => scene.project(X(t), 0, .16 + zOf(k))[0];
-      for (const s of ep.segs) add(el('div', { className: 'seg', textContent: SEG[s.kind] }), k => [x((s.start + s.end) / 2, k), y(k)]);
+      for (const s of ep.segs) add(el('div', { className: 'seg', textContent: t(SEG[s.kind]) }), k => [x((s.start + s.end) / 2, k), y(k)]);
       const p = ep.progress; if (p && p.t > 5) { const n = el('div', { className: 'trk' }); add(n, k => { n.style.width = x(seen(ep) ? dur : p.t, k) - x(0, k) + 'px'; return [x(0, k), y(k) + 3]; }); }
       for (const m of ep.marks) add(el('div', { className: 'pin' }), k => [x(m, k), y(k)]);
     }
   });
-  const t = el('div', { className: 'tm' }); over.append(t); nodes.push([t, -1]);
+  const tm = el('div', { className: 'tm' }); over.append(tm); nodes.push([tm, -1]);
 }
 function place() {
   for (const [n, i, f] of nodes) {
@@ -159,9 +167,10 @@ addEventListener('wheel', e => { if (playerOpen() || $('#dlg').open) return; con
 export function focusEp(i) { i = clamp(i, 0, eps().length - 1); if (i === S.focus) return; S.focus = i; moved = false; for (const e of near()) load(e); info(); labels(); rest(); api.focus(S.serie.id, cur().id); }
 export function start(t, exactT) { const ep = cur(); if (!ep) return; if (t == null) { t = resume(ep); const d = S.data.get(ep.id); if (d) lens.tc = lens.c = clamp(t / d.step, 0, d.cards - 1); } openPlayer(ep, t, exactT, cardRect()); }
 $('#go').onclick = () => start(); $('#retry').onclick = () => cur() && api.retry(cur().id);
+$('#seen').onclick = () => cur() && api.watched([cur().key], !seen(cur())); $('#qp').onclick = () => api.set('analyze', !S.state.settings.analyze);
 $('#skip').onclick = () => api.set('skip', !S.state.settings.skip);
 addEventListener('keydown', e => {
-  if (playerOpen() || $('#dlg').open || e.target.matches('button,input') && (e.key === 'Enter' || e.key === ' ')) return;
+  if (playerOpen() || $('#dlg').open || e.target.matches('button,input,select') && (e.key === 'Enter' || e.key === ' ')) return;
   const d = cur() && S.data.get(cur().id); if (!d) return; const by = e.shiftKey ? 15 : 1;
   if (e.key === 'ArrowDown') focusEp(S.focus - 1); else if (e.key === 'ArrowUp') focusEp(S.focus + 1);
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { moved = true; lens.ts = 1; lens.tc = clamp(Math.round(lens.tc) + (e.key === 'ArrowLeft' ? -by : by), 0, d.cards - 1); wake(); }
@@ -185,26 +194,24 @@ let at = -1;
 export function color(f) {
   S.filter = f; at = -1; for (const ep of eps()) { const d = S.data.get(ep.id); if (d) f ? match(d) : d.hit = null; }
   const box = $('#palette'); if (!box.firstChild) return wake(); box.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', b.sw === f));
-  box.querySelector('p').textContent = f ? runs().length + ' sahnede bu renk baskın' : 'Aradığın sahne ne renkti?'; box.querySelector('.nxt').hidden = !f; wake();
+  box.querySelector('p').textContent = f ? t('{0} sahnede bu renk baskın', runs().length) : t('Aradığın sahne ne renkti?'); box.querySelector('.nxt').hidden = !f; wake();
 }
 export async function palette(open = $('#palette').hidden) {
   const box = $('#palette'); $('#bColor').setAttribute('aria-pressed', open); if (!open) { color(null); box.hidden = true; return; }
   await Promise.all(eps().filter(e => e.meta).map(load));
-  box.replaceChildren(el('p'), ...swatches().map((s, i) => { const b = el('button', { className: 'sw', style: 'background:' + s.css, 'aria-label': 'Renk ' + (i + 1), on: { click: () => color(S.filter === s ? null : s) } }); b.sw = s; return b; }), el('button', { className: 'nxt solid', textContent: 'Sıradaki sahne', on: { click: () => { const r = runs(); if (!r.length) return; at = (at + 1) % r.length; const x = r[at]; if (x.i !== S.focus) focusEp(x.i); moved = true; lens.tc = x.c; lens.ts = 1; wake(); } } }));
+  box.replaceChildren(el('p'), ...swatches().map((s, i) => { const b = el('button', { className: 'sw', style: 'background:' + s.css, 'aria-label': t('Renk {0}', i + 1), on: { click: () => color(S.filter === s ? null : s) } }); b.sw = s; return b; }), el('button', { className: 'nxt solid', textContent: t('Sıradaki sahne'), on: { click: () => { const r = runs(); if (!r.length) return; at = (at + 1) % r.length; const x = r[at]; if (x.i !== S.focus) focusEp(x.i); moved = true; lens.tc = x.c; lens.ts = 1; wake(); } } }));
   box.hidden = false; color(null);
 }
 $('#bColor').onclick = () => palette();
 
 /* ---------- pencereler ---------- */
-const dlg = $('#dlg'); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-$('#title').onclick = () => {
-  if (S.state.series.length < 2) return; const list = el('div'), q = el('input', { type: 'search', placeholder: 'Ara', 'aria-label': 'Başlık ara' });
-  const draw = () => list.replaceChildren(...S.state.series.filter(s => s.title.toLocaleLowerCase('tr').includes(q.value.toLocaleLowerCase('tr'))).map(s => el('button', { className: 'row', on: { click: () => { dlg.close(); palette(false); S.serie = s; first = true; S.data.clear(); moved = false; apply(S.state); } } }, el('span', { textContent: s.title }), el('small', { textContent: s.type === 'movie' ? 'film' : s.eps.length + ' bölüm' }))));
-  q.oninput = draw; draw(); dlg.replaceChildren(q, list); dlg.showModal();
-};
-$('#bRoots').onclick = () => {
-  const draw = () => dlg.replaceChildren(el('h2', { textContent: 'Klasörler' }), el('p', { textContent: 'Buradaki videolar okunur, hiçbiri değiştirilmez ya da taşınmaz. Listeden çıkardığın klasörün küçük resimleri silinir, kaldığın yerler durur.' }), ...S.state.roots.map(r => el('div', { className: 'row' }, el('span', { textContent: r.path }), el('button', { className: 'txt', textContent: 'Listeden çıkar', on: { click: async () => { await api.dropRoot(r.path); S.state = await api.state(); draw(); } } }))), el('div', { className: 'foot' }, el('button', { className: 'solid', textContent: 'Klasör ekle', on: { click: async () => { if (await api.pick()) dlg.close(); } } }), el('button', { className: 'txt', textContent: 'Kapat', on: { click: () => dlg.close() } })));
-  draw(); dlg.showModal();
-};
-window.api.onState(apply); if (window.api.test) window.__s = { S, lens, scene, focusEp, start, color, palette, focusTime, swatches, runs };
-apply(await window.api.state()); cv.focus({ preventScroll: true });
+export function pickSerie(s) { palette(false); S.serie = s; first = true; S.data.clear(); moved = false; apply(S.state); }
+$('#title').onclick = () => { if (S.state.series.length > 1) titles(); };
+$('#bRoots').onclick = roots; $('#bList').onclick = list; $('#bSet').onclick = settings;
+let lastOpen = 0;
+function opened(st) { // "Birlikte aç" ile gelen video
+  if (!st.open || st.open.n === lastOpen) return; const s = st.series.find(x => x.id === st.open.s), i = s ? s.eps.findIndex(e => e.id === st.open.e) : -1; if (i < 0) return; lastOpen = st.open.n; api.opened(lastOpen);
+  if ($('#dlg').open) $('#dlg').close(); const go = async () => { if (playerOpen()) await closePlayer(); if (S.serie !== s) pickSerie(s); const k = eps().findIndex(e => e.id === st.open.e); focusEp(k); start(); }; go();
+}
+window.api.onState(apply); if (window.api.test) window.__s = { S, lens, scene, focusEp, start, color, palette, focusTime, swatches, runs, pick: pickSerie, titles, list, roots, settings, missing };
+const st0 = await window.api.state(); useLang(st0.settings.lang, st0.sys); apply(st0); cv.focus({ preventScroll: true });

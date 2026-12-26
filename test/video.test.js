@@ -26,7 +26,7 @@ test('video kılığındaki listeler ağa ya da başka dosyaya ulaşamaz', async
   let i = 50; for (const [n, x] of Object.entries(L)) await A.rejects(analyze(BIN, file(n, x), out, id(i++), { key: K }), undefined, n);
   const r = await FF.run(BIN, ['-v', 'error', ...FF.input(u + '/v.mkv'), '-f', 'null', '-']); A.notEqual(r.code, 0); A.equal(hits, 0);
 });
-test('altyazı yalnızca bilinen dosyadan okunur', async () => { const g = file('gizli.srt', '1\n00:00:01,0 --> 00:00:02,0\ngizli'); A.deepEqual(await SUBS.load(BIN, { path: good, subs: [] }, 'f:' + g), []); A.equal((await SUBS.load(BIN, { path: good, subs: [{ path: g }] }, 'f:' + g)).length, 1); });
+test('altyazı yalnızca bilinen dosyadan okunur', async () => { const g = file('gizli.srt', '1\n00:00:01,0 --> 00:00:02,0\ngizli'); A.deepEqual(await SUBS.load(BIN, { path: good, subs: [] }, 'f:' + g).then(r => r.cues), []); A.equal((await SUBS.load(BIN, { path: good, subs: [{ path: g }] }, 'f:' + g)).cues.length, 1); });
 test('eski şifresiz çözümlemeler şifrelenir', async t => {
   const dir = path.join(d, 'eski'); fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, id(1) + '.json'), '{"v":4}'); fs.writeFileSync(path.join(dir, id(1) + '_001.jpg'), 'resim'); fs.writeFileSync(path.join(dir, id(1) + '.bin.yeni'), 'yarim');
   const w = new Worker(path.join(__dirname, '..', 'lib', 'worker.js'), { workerData: { ffmpeg: BIN, dir, key: K } }); t.after(() => w.terminate());

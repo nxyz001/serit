@@ -4,16 +4,16 @@
 <div id="home">
   <canvas id="cv" tabindex="0" aria-label="Bölümler. Yukarı ve aşağı oklarla bölüm, sol ve sağ oklarla sahne seç, Enter ile izle."></canvas>
   <div id="over" aria-hidden="true"></div>
-  <header><button id="title"></button><nav><button id="bColor">Renkle ara</button><button id="bRoots">Klasörler</button></nav></header>
+  <header><button id="title"></button><nav><button id="bColor">Renkle ara</button><button id="bList">Bölümler</button><button id="bRoots">Klasörler</button><button id="bSet">Ayarlar</button></nav></header>
   <div id="palette" hidden></div>
-  <section id="info"><div id="num"></div><div id="side"><p id="line"></p><div id="acts"><button id="go" class="solid"></button><button id="retry" hidden>Yeniden dene</button><button id="skip" class="switch" role="switch"><i></i><span></span></button></div></div></section>
-  <p id="sum"></p>
+  <section id="info"><div id="num"></div><div id="side"><p id="line"></p><div id="acts"><button id="go" class="solid"></button><button id="retry" hidden>Yeniden dene</button><button id="seen"></button><button id="skip" class="switch" role="switch"><i></i><span></span></button></div></div></section>
+  <div id="dip"><p id="sum"></p><p id="sira"><span id="qs"></span> <button id="qp" hidden></button></p></div>
   <div id="empty" hidden></div>
   <div id="uyari" role="alert" hidden></div>
 </div>
 <div id="fly" hidden></div>
 <div id="player" hidden>
-  <video id="v" crossorigin="anonymous"></video><div id="cue"></div><div id="cueTop"></div>
+  <video id="v" crossorigin="anonymous"></video><div id="cue"></div>
   <div id="pTop"><button id="pBack" aria-label="Geri dön"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="pName"></span></div>
   <div id="note" role="status" hidden></div>
   <div id="pBar">
@@ -22,8 +22,8 @@
     <div id="ctl">
       <button id="cPlay" aria-label="Oynat veya duraklat"></button><button id="cNext" aria-label="Sonraki bölüm"><svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM18 5v14"/></svg></button>
       <span id="cTime"></span><span class="gap"></span>
-      <button id="cMark">İşaretle</button><button id="cShot">Kareyi kaydet</button><button id="cSub">Altyazı</button><button id="cNight" aria-pressed="false">Gece sesi</button><button id="cRate">1x</button>
-      <input id="cVol" type="range" min="0" max="1" step=".02" aria-label="Ses"><button id="cFull" aria-label="Tam ekran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="cMark">İşaretle</button><button id="cShot">Kareyi kaydet</button><button id="cSeg">Tekrar</button><button id="cAud" hidden>Ses</button><button id="cSub">Altyazı</button><button id="cNight" aria-pressed="false">Gece sesi</button><button id="cRate">1x</button>
+      <input id="cVol" type="range" min="0" max="1" step=".02" aria-label="Ses düzeyi"><button id="cFull" aria-label="Tam ekran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
   </div>
   <div id="menu" hidden></div>
