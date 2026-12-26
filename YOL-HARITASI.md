@@ -8,7 +8,28 @@ Hazırlanma: 25 Aralık 2026. Fiyat ve kurallar bu tarihte okunan sayfalardan; s
 
 **Aşama 0: bitti (25 Aralık 2026).** `serit` klasörü sürüm takibinde; ticari çalışma öncesi hâl `v1.0.0` etiketiyle duruyor. Testler tek komutla çalışıyor: `npm test`.
 
-**Aşama 1: bitti (26 Aralık 2026).** 1.1.0 kurulum dosyası `dist` klasöründe. Sırada Aşama 2 var (sessiz ve açılmayan videolar).
+**Aşama 1: bitti (26 Aralık 2026).** 1.1.0 sürümüyle.
+
+**Aşama 2: bitti (26 Aralık 2026).** 3. bölümdeki 2 ve 3 numaralı sorunlar kapandı. Eksik sesi ya da görüntüyü izlerken ffmpeg çeviriyor; mpv'ye gerek kalmadı.
+
+**Aşama 3: yazılım tarafı bitti (26 Aralık 2026), sürüm 1.2.0.** Çıkış şartı olan **5 kişinin yardımsız denemesi** duruyor **[senin işin]**; o yapılmadan aşama kapanmış sayılmaz.
+
+| 5. bölümdeki madde | Durum |
+|---|---|
+| 1 Her video sesiyle | 13 biçim (H.264, HEVC 10 bit, AV1, VP8, Xvid, MPEG-2, WMV; AC3, E-AC3, DTS, TrueHD, MP3, PCM, WMA) uygulamada oynatılıp görüntüsü ve sesi ölçüldü. Ses ve görüntü eşzamanlı |
+| 2 Ses ve altyazı seçimi | Var, dizi boyunca hatırlanıyor; boyut ve gecikme ayarlı |
+| 3 ASS, PGS | Konum, renk, eğim ve PGS denendi. VobSub aynı yoldan geçiyor ama örnekle denenmedi |
+| 4 Yanlışı düzeltme | Ad, tür, bölüm numarası, opening ve ending sınırı |
+| 5 Analizi beklememe | Kalan sayı ve süre, duraklatma, pilde kısma. Pil davranışı gerçek pilde denenmedi |
+| 6, 7 İzledim, sıralama | Var |
+| 8 Harici disk | Klasör kaybolunca ve geri gelince kayıtlar korunuyor; taşınan klasörün çözümlemesi de taşınıyor |
+| 9 Birlikte aç | Var, varsayılan oynatıcıyı değiştirmiyor |
+| 10 İki dil | Var; eksik çeviriyi test yakalıyor |
+| 11 Yedek, geri yükleme, silme | Var; yedek parolayla şifrelenebiliyor |
+| 12 Erişilebilirlik | Klavye, bölüm listesi, ekran kartı yetmezse sade görünüm, azaltılmış hareket. Ekran okuyucuyla denenmedi |
+| 13 Hakkında | Var |
+
+Ayrıca eklendi: gizli izleme ve sezon posteri.
 
 | Sorun (3. bölüm) | Durum |
 |---|---|
@@ -21,7 +42,9 @@ Hazırlanma: 25 Aralık 2026. Fiyat ve kurallar bu tarihte okunan sayfalardan; s
 
 Denemede bulunup düzeltilenler: bozuk zaman damgalı videonun çözümlemeyi uzatması, yanlış süre yazan dosyanın bellek tüketebilmesi, ilk açılışta ani kapanmada anahtarın kaybolması, klasör taşınınca kaldığın yerin kaybolması (dosya adı ayırt ediciyse artık yeni yere geçiyor).
 
-Bilinen sınırlar: kayıtlar başka bilgisayara veya başka Windows hesabına kopyalanınca açılmaz; dışa aktarma Aşama 3'te. ffmpeg ayrı süreçte çalışıyor ama Windows yetkileri ayrıca kısılmadı. ffmpeg'in GPL'siz olması video biçimi patentlerini çözmez; bu, avukata sorulacaklar arasında. Uygulama yeni ffmpeg ile yaklaşık 517 MB yer kaplıyor; ihtiyaca göre küçültülmüş kendi derlememiz ileride boyutu azaltır. 2, 3 ve 10 numaralı sorunlar sonraki aşamalarda.
+Bilinen sınırlar: kayıtlar başka bilgisayara veya başka Windows hesabına kopyalanınca açılmaz; bunun için Ayarlar'da yedek alma var. ffmpeg ayrı süreçte çalışıyor ama Windows yetkileri ayrıca kısılmadı. ffmpeg'in GPL'siz olması video biçimi patentlerini çözmez; bu, avukata sorulacaklar arasında. Uygulama yeni ffmpeg ile yaklaşık 517 MB yer kaplıyor; ihtiyaca göre küçültülmüş kendi derlememiz ileride boyutu azaltır. Çevrilen videoda ses iki kanala iniyor, 1920'den geniş görüntü küçülüyor. ASS'de gömülü yazı tipi, karaoke ve çizim yok.
+
+**7. bölümden kalan denemeler:** en az 20 dizide opening doğruluğu, 8 saat açık kalma, başka bilgisayarlar ve Windows 10, yardımsız kullanan kişiler. 4. bölümden kalanlar: `local.serit.app` kimliği ve ad, satış adı belli olunca değişecek.
 
 ## 1. Kısa sonuç
 
@@ -150,7 +173,7 @@ Yayından önce bağımsız bir uzmana güvenlik incelemesi yaptırmak iyi olur;
 
 ## 7. Hata kontrol planı
 
-Bugün otomatik test yok. Yayın kuralı: **aşağıdakilerden biri kalırsa sürüm çıkmaz.**
+Otomatik testler `npm test` ile çalışıyor (34 test). Yayın kuralı: **aşağıdakilerden biri kalırsa sürüm çıkmaz.**
 
 1. **Otomatik testler:** dosya adı tanıma, altyazı okuma, tekrar bulma, kayıt ve yedek. Her değişiklikte çalışır.
 2. **Format tablosu:** görüntü, ses ve altyazı türlerinin birleşimleri; her birinde görüntü **ve ses** gerçekten ölçülür.
@@ -227,7 +250,7 @@ Aşama 4'e kadar **zorunlu yazılım gideri görmüyorum.** Sonrasında mali mü
 ## 11. Senden beklenen kararlar
 
 1. İlk hedef kitle: dizi ve anime arşivi olanlar (önerim) mı, kurgucular mı?
-2. Yeni ffmpeg'i indirme izni. Aşama 1'de kaynak ve boyutu yazıp soracağım.
+2. Aşama 4 için 20-30 deneme kişisi; önce 5 kişiyle başlamak yeterli.
 3. Yurt dışında kullanılacak ad (Aşama 5'e kadar bekleyebilir).
 
 ## Kaynaklar
