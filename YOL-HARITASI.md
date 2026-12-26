@@ -8,20 +8,20 @@ Hazırlanma: 25 Aralık 2026. Fiyat ve kurallar bu tarihte okunan sayfalardan; s
 
 **Aşama 0: bitti (25 Aralık 2026).** `serit` klasörü sürüm takibinde; ticari çalışma öncesi hâl `v1.0.0` etiketiyle duruyor. Testler tek komutla çalışıyor: `npm test`.
 
-**Aşama 1: ffmpeg dışında bitti.** Kod 1.1.0 sürümünde, henüz kurulum dosyası çıkarılmadı.
+**Aşama 1: bitti (26 Aralık 2026).** 1.1.0 kurulum dosyası `dist` klasöründe. Sırada Aşama 2 var (sessiz ve açılmayan videolar).
 
 | Sorun (3. bölüm) | Durum |
 |---|---|
 | 1 Kayıt kaybı | Kapandı. İki yedek var, bozuk dosya saklanıyor, kullanıcıya haber veriliyor |
-| 4, 5 ffmpeg | **Açık.** Aday: BtbN derlemesi, ffmpeg 9.1, LGPL, 80,8 MB; indirme onayı bekliyor. Eskisi bu arada yalnızca yerel dosya ve bilinen video kaplarıyla sınırlandı |
+| 4, 5 ffmpeg | Kapandı. ffmpeg 9.1 (LGPL, BtbN derlemesi) takıldı; yalnızca yerel dosya ve bilinen video kaplarını açabiliyor. İki gerçek bölümde eskisiyle aynı opening ve ending'leri buldu. Lisans dosyaları ve sağlama değerleri `bin` klasöründe |
 | 6, 7 Dışarıdan müdahale | Kapandı. Yayın ayarlı pakette denendi |
 | 8 Takılan işçi | Kapandı. Çöken veya takılan iş diğerlerini bekletmiyor |
 | 9 Artık dosyalar | Kapandı. Disk çıkarılınca silinmiyor, video silinince siliniyor |
 | Şifreleme | Eklendi. Geçmiş, klasör yolları ve küçük resimler Windows hesabına bağlı anahtarla şifreli |
 
-Denemede bulunup düzeltilenler: bozuk zaman damgalı videonun çözümlemeyi uzatması, yanlış süre yazan dosyanın bellek tüketebilmesi, ilk açılışta ani kapanmada anahtarın kaybolması.
+Denemede bulunup düzeltilenler: bozuk zaman damgalı videonun çözümlemeyi uzatması, yanlış süre yazan dosyanın bellek tüketebilmesi, ilk açılışta ani kapanmada anahtarın kaybolması, klasör taşınınca kaldığın yerin kaybolması (dosya adı ayırt ediciyse artık yeni yere geçiyor).
 
-Bilinen sınırlar: kayıtlar başka bilgisayara veya başka Windows hesabına kopyalanınca açılmaz; dışa aktarma Aşama 3'te. ffmpeg ayrı süreçte çalışıyor ama Windows yetkileri ayrıca kısılmadı. 2, 3 ve 10 numaralı sorunlar sonraki aşamalarda.
+Bilinen sınırlar: kayıtlar başka bilgisayara veya başka Windows hesabına kopyalanınca açılmaz; dışa aktarma Aşama 3'te. ffmpeg ayrı süreçte çalışıyor ama Windows yetkileri ayrıca kısılmadı. ffmpeg'in GPL'siz olması video biçimi patentlerini çözmez; bu, avukata sorulacaklar arasında. Uygulama yeni ffmpeg ile yaklaşık 517 MB yer kaplıyor; ihtiyaca göre küçültülmüş kendi derlememiz ileride boyutu azaltır. 2, 3 ve 10 numaralı sorunlar sonraki aşamalarda.
 
 ## 1. Kısa sonuç
 

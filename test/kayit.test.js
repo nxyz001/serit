@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), A = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
-const V = require('../lib/vault'), KEY = require('../lib/key'), { Store, clean } = require('../lib/store');
+const V = require('../lib/vault'), KEY = require('../lib/key'), { Store, clean, carry } = require('../lib/store');
 const tmp = t => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'serit-t-')); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
 const K = crypto.randomBytes(32), sample = { roots: [{ path: 'D:\\Anime', type: 'anime' }], progress: { 'a|1.mkv': { t: 100, d: 1400, w: false, at: 5 } }, marks: { 'a|1.mkv': [9, 3] } };
 const legacy = d => fs.writeFileSync(path.join(d, 'serit.json'), JSON.stringify(sample));
@@ -57,4 +57,9 @@ test('anahtar gerçekten kaybolursa eski dosyalar saklanır', t => {
 test('ilk açılış: anahtar diske inene kadar kayıt bekler, sonra yazılır', t => {
   const d = tmp(t), s = new Store(d, K); s.load(); s.hold = true; s.data.roots.push({ path: 'D:/a', type: 'anime' }); A.ok(s.flush()); A.deepEqual(ls(d), []);
   s.hold = false; A.ok(s.flush()); const b = new Store(d, K); b.load(); A.equal(b.data.roots.length, 1);
+});
+test('klasör taşınınca kaldığın yer gelir, belirsiz adlar eşleşmez', () => {
+  const d = clean({ progress: { 'a|Dizi 1.mkv': { t: 9 }, 'a|01.mkv': { t: 5 }, 'a|Bölüm 2.mkv': { t: 5 }, 'a|Ortak.mkv': { t: 1 }, 'b|Ortak.mkv': { t: 2 }, 'a|Var 1.mkv': { t: 7 }, 'y|Var 1.mkv': { t: 3 } }, marks: { 'a|Dizi 1.mkv': [4] } });
+  A.equal(carry(d, ['y|Dizi 1.mkv', 'y|01.mkv', 'y|Bölüm 2.mkv', 'y|Ortak.mkv', 'y|Var 1.mkv']), 2);
+  A.equal(d.progress['y|Dizi 1.mkv'].t, 9); A.deepEqual(d.marks['y|Dizi 1.mkv'], [4]); A.equal(d.progress['y|Var 1.mkv'].t, 3); for (const k of ['y|01.mkv', 'y|Bölüm 2.mkv', 'y|Ortak.mkv']) A.equal(d.progress[k], undefined); A.ok(d.progress['a|Dizi 1.mkv']);
 });

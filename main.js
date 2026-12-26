@@ -6,7 +6,7 @@ const { Worker } = require('worker_threads');
 const { scanAll } = require('./lib/library');
 const SUBS = require('./lib/subs');
 const V = require('./lib/vault'), KEY = require('./lib/key');
-const { Store, cleanProgress, cleanMarks, okSetting } = require('./lib/store');
+const { Store, carry, cleanProgress, cleanMarks, okSetting } = require('./lib/store');
 
 // Deneme araçları (F12, ayrı profil, uzaktan denetim) yalnızca geliştirirken açık; yayın paketinde kapalı.
 const TEST = !app.isPackaged || require('./package.json').seritTest === true;
@@ -100,6 +100,7 @@ async function rescan() {
       if (it.episodes.length) items.push(it);
     }
     items.sort((a, b) => b.addedAt - a.addedAt); tidy(r.status);
+    if (carry(data, items.flatMap(it => it.episodes.map(e => e.key)))) save();
   } catch (e) { console.error(e); }
   scanning = false; push();
   if (again) { again = false; return rescan(); }

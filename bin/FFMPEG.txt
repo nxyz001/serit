@@ -1,0 +1,12 @@
+Bu program, FFmpeg projesinin kütüphanelerini LGPL 3.0 lisansı altında kullanır.
+This software uses libraries from the FFmpeg project under the LGPLv3.
+FFmpeg, Fabrice Bellard'ın ticari markasıdır. Şerit, FFmpeg'in sahibi değildir.
+
+Sürüm:       n9.1-60-g6e8d120833 (win64, lgpl, shared), değiştirilmedi
+Kaynak kod:  https://github.com/FFmpeg/FFmpeg/tree/6e8d120833
+Derleme:     https://github.com/BtbN/FFmpeg-Builds (ayarları: ffmpeg.exe -version)
+Paket:       ffmpeg-n9.1-latest-win64-lgpl-shared-9.1.zip
+             sha256 ac1b7772bb456195705ef62e22c28c51eec14e97f06a2ef4c33b7af1a5a81581
+Lisans:      LGPL-3.0.txt ve onun dayandığı GPL-3.0.txt
+
+ffmpeg.exe ve .dll dosyalarını kendi derlediğin uyumlu sürümle değiştirebilirsin.
