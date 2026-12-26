@@ -4,7 +4,7 @@ Bölümlerini afişlerle değil, kendi renkleri ve sesleriyle gösteren yerel vi
 
 ## Açma
 - `dist\Serit Setup 1.1.0.exe`: kurar, masaüstüne kısayol koyar.
-- `dist\Serit-Tasinabilir.exe`: kurulumsuz tek dosya. Adını ve yerini değiştirebilirsin.
+- `dist\Serit-Tasinabilir 1.1.0.exe`: kurulumsuz tek dosya. Adını ve yerini değiştirebilirsin.
 
 Uygulama imzalı olmadığı için Windows uyarı verebilir: **Ek bilgi → Yine de çalıştır**.
 
