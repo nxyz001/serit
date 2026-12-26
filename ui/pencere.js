@@ -26,7 +26,7 @@ export function list() {
     const name = el('input', { type: 'text', value: s.title, 'aria-label': t('Başlık'), maxLength: 200, on: { change: () => api.fixSeries(id, { title: name.value }) } }); name.dataset.k = 'ad';
     const rows = s.eps.map((e, i) => {
       const n = el('input', { type: 'number', min: 0, step: 'any', value: e.n ?? '', 'aria-label': t('Bölüm numarası'), on: { change: () => n.value !== '' && api.fixEp(e.key, { n: +n.value }) } }), w = seen(e); n.dataset.k = 'n' + i;
-      const c = btn('txt', w ? t('İzledim') : t('İzlemedim'), () => api.watched([e.key], !w), { 'aria-pressed': w }); c.dataset.k = 'w' + i;
+      const c = btn('txt', w ? t('İzlemedim yap') : t('İzledim yap'), () => api.watched([e.key], !w), { 'aria-pressed': w }); c.dataset.k = 'w' + i;
       const p = btn('ad', e.name, () => { dlg.close(); focusEp(i); start(); }, { title: t('İzle') }); p.dataset.k = 'p' + i;
       return el('div', { className: 'row bolum' }, s.type === 'movie' ? '' : n, p, el('small', { textContent: e.status === 'error' ? t('okunamadı') : e.meta ? clock(e.meta.duration) : t('sırada') }), c);
     });

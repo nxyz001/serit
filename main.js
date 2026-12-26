@@ -73,14 +73,16 @@ function dropAnalysis(ids) {
   save();
 }
 // Taşınan ya da adı değişen video: boyutu ve tarihi aynıysa çözümlemesini yeniden çıkarma, yeni kimliğine geçir.
-const printOf = e => e.size + '|' + Math.round(e.mtime);
+const idFor = (p, e) => sha(p.toLowerCase() + '|' + e.size + '|' + Math.round(e.mtime)), printOf = e => e.size + '|' + Math.round(e.mtime);
 async function follow() {
   const live = new Set(items.flatMap(it => it.episodes.map(e => e.id))), old = new Map(), want = new Map(); let L = null, n = 0;
   for (const [id, p] of Object.entries(data.prints)) if (!live.has(id)) old.set(p, old.has(p) ? null : id);
+  for (const m of moved) for (const it of items) if (!it.single && it.root === m.to.path) for (const e of it.episodes) { const id = idFor(path.join(m.from.path, path.relative(m.to.path, e.path)), e); if (!live.has(id)) old.set(printOf(e), id); } // 1.0'dan kalan, izi olmayan kayıtlar
   for (const it of items) for (const e of it.episodes) if (old.get(printOf(e)) && !readMeta(e.id)) want.set(printOf(e), want.has(printOf(e)) ? null : e.id);
   for (const [p, id] of want) {
     const was = old.get(p); if (!id || !was || active.has(was) || active.has(id)) continue; if (!L) try { L = await fsp.readdir(DIR); } catch { return; }
     try { // .json en son: yarıda kalırsa hazır sayılmasın
+      if (!L.includes(was + '.json')) continue;
       for (const f of L.filter(f => f.startsWith(was) && /^[._]/.test(f.slice(16))).sort((a, b) => a.endsWith('.json') - b.endsWith('.json'))) { const to = id + f.slice(16); V.put(K, DIR, to, V.open(K, f, await fsp.readFile(path.join(DIR, f)), data.sealed)); await fsp.unlink(path.join(DIR, f)); }
       if (data.segs[was]) data.segs[id] = data.segs[was]; for (const [k, s] of Object.entries(data.repSig)) data.repSig[k] = s.replace(was, id); for (const b of [data.segs, data.files, data.prints]) delete b[was]; metaOf.delete(was); metaOf.delete(id); n++;
     } catch (e) { console.error('çözümleme taşınamadı', e.message); }
@@ -121,6 +123,11 @@ async function openFile(p) {
 }
 async function sideSubs(p) { const b = path.basename(p, path.extname(p)).toLowerCase(), d = path.dirname(p); try { return (await fsp.readdir(d)).filter(n => /\.(srt|vtt|ass|ssa)$/i.test(n) && n.toLowerCase().startsWith(b)).slice(0, 20).map(n => ({ path: path.join(d, n), name: n, lang: /(^|[._\s-])(tr|tur|turkish|türkçe)([._\s-]|$)/i.test(n) ? 'TR' : '' })); } catch { return []; } }
 
+// Bir klasörün yeni yeri belli olunca, onunla birlikte taşınmış diğer kayıp klasörleri de bul
+async function together(from, to) {
+  let a = path.resolve(from).split(path.sep), b = path.resolve(to).split(path.sep); while (a.length > 1 && b.length > 1 && a.at(-1).toLowerCase() === b.at(-1).toLowerCase()) { a = a.slice(0, -1); b = b.slice(0, -1); }
+  const pa = a.join(path.sep) + path.sep, pb = b.join(path.sep) + path.sep; for (const r of [...data.roots]) if (r.path !== to && rootOk.get(r.path) === false && r.path.toLowerCase().startsWith(pa.toLowerCase())) { const n = path.join(pb, r.path.slice(pa.length)); if (await exists(n)) changeRoot(r.path, { path: n }); }
+}
 // Klasör görünürken değiştiyse dosya yoluna göre, görünmezken değiştiyse adına göre eşle
 function pairs(m) {
   const now = items.filter(it => !it.single && it.root === m.to.path); if (!m.snap.length) return [now.flatMap(it => it.episodes.map(e => [idOf(m.from.type, m.from.path, it.gk) + '|' + e.name, e.key])), now.map(it => [idOf(m.from.type, m.from.path, it.gk), it.id])];
@@ -136,7 +143,7 @@ async function rescan() {
     for (const it of [...r.items, ...extra]) {
       if (data.fix.type[it.id]) it.type = data.fix.type[it.id]; let re = false; for (const e of it.episodes) { const f = data.fix.ep[e.key]; if (f) { if (f.n != null) e.episode = f.n; if (f.season != null) e.season = f.season; re = true; } }
       if (re) it.episodes.sort((a, b) => (a.season === 0) - (b.season === 0) || a.season - b.season || (a.episode ?? 1e9) - (b.episode ?? 1e9));
-      it.episodes = it.episodes.filter(e => { const k = e.path.toLowerCase(); if (seen.has(k)) return false; seen.add(k); e.id = sha(k + '|' + e.size + '|' + Math.round(e.mtime)); byId.set(e.id, e); keys.add(e.key); return true; });
+      it.episodes = it.episodes.filter(e => { const k = e.path.toLowerCase(); if (seen.has(k)) return false; seen.add(k); e.id = idFor(e.path, e); byId.set(e.id, e); keys.add(e.key); return true; });
       if (it.episodes.length) items.push(it);
     }
     items.sort((a, b) => b.addedAt - a.addedAt); await follow(); tidy(r.status);
@@ -284,7 +291,7 @@ app.whenReady().then(async () => {
     save(); watch(); rescan(); return true;
   });
   on('drop-root', p => { data.roots = data.roots.filter(r => r.path !== p); save(); watch(); rescan(); });
-  on('root-move', async p => { if (!data.roots.some(r => r.path === p)) return false; const r = await ask(false, { title: L('Klasörün yeni yerini göster', 'Show where the folder is now'), properties: ['openDirectory'] }); if (r.canceled) return false; changeRoot(p, { path: r.filePaths[0] }); return true; });
+  on('root-move', async p => { if (!data.roots.some(r => r.path === p)) return false; const r = await ask(false, { title: L('Klasörün yeni yerini göster', 'Show where the folder is now'), properties: ['openDirectory'] }); if (r.canceled) return false; const to = path.resolve(r.filePaths[0]); changeRoot(p, { path: to }); await together(p, to); return true; });
   on('root-type', (p, type) => { if (TYPES.includes(type)) changeRoot(p, { type }); });
   on('set', (k, v) => { if (okSetting(k, v)) { data.settings[k] = v; save(); push(); if (k === 'analyze' || k === 'battery') pump(); } });
   on('pref', (id, p) => { if (items.some(i => i.id === id)) { data.prefs[id] = cleanPref(p); save(); push(); } });
