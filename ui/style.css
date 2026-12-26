@@ -61,3 +61,4 @@ dialog .sira{padding:11px 0;width:100%;border-top:1px solid var(--cizgi)}dialog 
 dialog .onay:not(:empty){margin-top:18px;padding:16px 18px;background:#dbe1e3;border-radius:3px}dialog .onay input{width:100%;font-size:18px;border-bottom:2px solid;padding:6px 0;cursor:text}dialog textarea{width:100%;font:14px/1.45 Consolas,monospace;color:inherit;background:#dbe1e3;border:0;border-radius:3px;padding:12px;resize:none;user-select:text}
 .sade #cv{display:none}.sade #over{pointer-events:auto;overflow:auto;top:96px;bottom:230px;height:auto;padding:0 48px}.duz button{display:flex;gap:24px;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--cizgi)}.duz b{min-width:60px}.duz span{flex:1}.duz .simdi{color:var(--deniz);font-weight:600}.sade #over>*{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.sade #bColor{display:none!important}

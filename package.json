@@ -1,7 +1,7 @@
 {
   "name": "serit",
   "productName": "Serit",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Bölümleri renk ve ses şeridi olarak dizen yerel video kütüphanesi",
   "author": "Kişisel",
   "main": "main.js",
@@ -13,7 +13,8 @@
     "electronFuses": { "runAsNode": false, "enableNodeOptionsEnvironmentVariable": false, "enableNodeCliInspectArguments": false, "enableEmbeddedAsarIntegrityValidation": true, "onlyLoadAppFromAsar": true, "grantFileProtocolExtraPrivileges": false },
     "directories": { "output": "dist" },
     "win": { "icon": "build/icon.png" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "shortcutName": "Serit" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "shortcutName": "Serit",
+      "include": "build/installer.nsh" },
     "portable": { "artifactName": "Serit-Tasinabilir.exe" }
   }
 }

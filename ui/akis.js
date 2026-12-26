@@ -29,6 +29,8 @@ export class Akis {
     v.src = this.src; v.currentTime = t;
   }
   has(t) { const b = this.v.buffered; for (let i = 0; i < b.length; i++) if (t >= b.start(i) - .05 && t < b.end(i) - .05) return b.end(i); return 0; }
+  // İlk kare biraz geç başlıyorsa (TS, bozuk zamanlar) o boşlukta takılıp kalma
+  hop() { const v = this.v, t = v.currentTime, b = v.buffered; if (this.has(t)) return; for (let i = 0; i < b.length; i++) if (b.start(i) > t && b.start(i) < t + 3) { v.currentTime = b.start(i) + .01; return; } }
   need(t) { if (this.dead) return; const end = this.has(t); if (end) { if (this.busy && t >= this.from && t <= this.to + 1) return; if (end < this.dur - 1) this.start(end, true); return; } if (this.busy && Math.abs(t - this.from) < .3) return; this.start(t); }
   idle() { return this.sb && this.sb.updating ? new Promise(r => this.sb.addEventListener('updateend', r, { once: true })) : null; }
   async start(t) {
@@ -39,8 +41,8 @@ export class Akis {
         const { value, done } = await rd.read(); if (!me()) return; if (done) break; let chunk = value;
         if (head) { const n = new Uint8Array(head.length + value.length); n.set(head); n.set(value, head.length); head = n; const h = headEnd(n); if (!h) { if (n.length > 64e6) throw new Error('başlık yok'); continue; }
           if (!this.sb) { const c = codecs(n.subarray(0, h)), type = `video/mp4; codecs="${c.join(',')}"`; if (!c.length || !MediaSource.isTypeSupported(type)) throw new Error('desteklenmiyor ' + type); this.sb = this.ms.addSourceBuffer(type); this.sb.timestampOffset = -OFFSET; }
-          await this.idle(); if (!me()) return; this.sb.abort(); this.sb.timestampOffset = -OFFSET; chunk = n; head = null; }
-        await this.put(chunk, me); any = true; if (!me()) return; this.to = Math.max(this.to, this.has(Math.max(this.v.currentTime, this.from)) || 0);
+          await this.idle(); if (!me()) return; if (this.ms.readyState === 'open') this.sb.abort(); this.sb.timestampOffset = -OFFSET; chunk = n; head = null; } // bitmiş akışta offset ataması kaynağı yeniden açar
+        await this.put(chunk, me); any = true; if (!me()) return; this.hop(); this.to = Math.max(this.to, this.has(Math.max(this.v.currentTime, this.from)) || 0);
         while (me() && this.to > this.v.currentTime + AHEAD) await new Promise(r => setTimeout(r, 300)); // yeterince önden gittik, bekle
       }
       if (!me()) return; if (!any) { if (t < this.dur - 3) throw new Error('boş akış'); }

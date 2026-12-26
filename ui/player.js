@@ -65,7 +65,7 @@ const pref = o => { S.serie.pref = { ...S.serie.pref, ...o }; api.pref(S.serie.i
 function setAudio(i) { if (i === aud) return; const at = v.currentTime, go = !v.paused; aud = i; pref({ a: { lang: tr.audio[i].lang, title: tr.audio[i].title } }); lvl = Math.max(subId && subId[0] === 'i' ? 2 : 0, tr.levels[i]); source(at); if (go) v.play().catch(() => {}); }
 export async function closePlayer() {
   if (!open) return; keep(true); const at = v.currentTime || wantAt, e = live(); v.pause(); $('#menu').hidden = true; if (document.fullscreenElement || full) api.full(false);
-  open = false; api.lights(true); api.playing(false); const i = eps().findIndex(x => x.id === e.id); if (i >= 0 && i !== S.focus) { focusEp(i); S.pos = i; }
+  open = false; if (feed) feed.close(); api.lights(true); api.playing(false); const i = eps().findIndex(x => x.id === e.id); if (i >= 0 && i !== S.focus) { focusEp(i); S.pos = i; }
   focusTime(at); await new Promise(r => setTimeout(r, 90)); const p = fly(e, at, cardRect(), true); box.hidden = true; cut(); sub.clear(); v.removeAttribute('src'); v.load(); await p; $('#fly').hidden = true; $('#cv').focus({ preventScroll: true });
 }
 const D = () => vdur || (Number.isFinite(v.duration) && v.duration) || (ep.meta ? ep.meta.duration : 1);
@@ -123,9 +123,9 @@ $('#cSub').onclick = () => menu([item(t('Kapalı'), !subId, () => { setSub(null)
 $('#cAud').onclick = () => menu(tr.audio.map(a => item(audName(a), a.i === aud, () => setAudio(a.i))));
 /* tekrar sınırlarını elle düzeltme */
 function fixSeg(kind, side) {
-  const L = live().segs.map(s => ({ ...s })), now = Math.round(v.currentTime * 10) / 10, s = L.find(x => x.kind === kind); let n;
+  const L = live().segs.map(s => ({ ...s })), now = Math.round(v.currentTime * 10) / 10, far = x => x.start <= now && now <= x.end ? 0 : Math.min(Math.abs(x.start - now), Math.abs(x.end - now)), s = L.filter(x => x.kind === kind).sort((a, b) => far(a) - far(b))[0]; let n;
   if (s) { s[side] = now; if (s.end - s.start < 5) { if (side === 'start') s.end = Math.min(D(), now + 90); else s.start = Math.max(0, now - 90); } n = L; } else n = [...L, side === 'start' ? { kind, start: now, end: Math.min(D(), now + 90) } : { kind, start: Math.max(0, now - 90), end: now }];
-  allow.add(now); for (const x of n) allow.add(x.start); saveSegs(n); const x = n.find(q => q.kind === kind); note(t('{0}: {1} ile {2} arası', t(SEG[kind]), clock(x.start), clock(x.end)));
+  allow.add(now); for (const x of n) allow.add(x.start); saveSegs(n); const x = s || n.at(-1); note(t('{0}: {1} ile {2} arası', t(SEG[kind]), clock(x.start), clock(x.end)));
 }
 function saveSegs(l) { const L = live(); L.segs = l || []; api.segs(L.key, l); drawTl(); }
 $('#cSeg').onclick = () => { const now = v.currentTime, here = live().segs.find(s => now >= s.start - .5 && now <= s.end + .5); menu([el('p', { textContent: t('Şu an: {0}', clock(now)) }), ...['opening', 'ending'].flatMap(k => [item(t('{0} burada başlıyor', t(SEG[k])), false, () => fixSeg(k, 'start')), item(t('{0} burada bitiyor', t(SEG[k])), false, () => fixSeg(k, 'end'))]), ...(here ? [item(t('Bu bir tekrar değil'), false, () => { saveSegs(live().segs.filter(s => s !== here)); note(t('Artık atlanmayacak')); })] : []), ...(live().fixed ? [item(t('Otomatik bulunana dön'), false, () => { saveSegs(null); })] : [])]); };

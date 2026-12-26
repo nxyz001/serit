@@ -33,10 +33,10 @@ export function list() {
     const cur = S.focus, all = s.eps.every(seen);
     show(t('Bölümler'), el('div', { className: 'baslik' }, name, select(t('Tür'), s.type, Object.entries(TYPE).map(([k, v]) => [k, t(v)]), v => api.fixSeries(id, { type: v }))),
       el('p', { textContent: t('Adı, türü ya da bölüm numarası yanlışsa buradan düzelt. Dosyaların adı değişmez.') }), ...rows,
-      el('div', { className: 'foot' }, btn('solid', all ? t('Hepsini izlemedim yap') : t('Hepsini izledim yap'), () => api.watched(s.eps.map(e => e.key), !all)), cur > 0 ? btn('txt', t('{0} öncesini izledim yap', numOf(s.eps[cur]) || ''), () => api.watched(s.eps.slice(0, cur).map(e => e.key), true)) : '', btn('txt', t('Poster kaydet'), () => poster(s)), s.renamed ? btn('txt', t('Özgün ada dön'), () => api.fixSeries(id, { title: '' })) : '', close()));
+      el('div', { className: 'foot' }, btn('solid', all ? t('Hepsini izlemedim yap') : t('Hepsini izledim yap'), () => api.watched(s.eps.map(e => e.key), !all)), cur > 0 ? btn('txt', t('Seçili bölümden öncekileri izledim yap'), () => api.watched(s.eps.slice(0, cur).map(e => e.key), true)) : '', btn('txt', t('Poster kaydet'), () => poster(s)), s.renamed ? btn('txt', t('Özgün ada dön'), () => api.fixSeries(id, { title: '' })) : '', close()));
     dlg.classList.add('genis'); dlg.scrollTop = keepY; if (act) dlg.querySelector(`[data-k="${act}"]`)?.focus({ preventScroll: true });
   };
-  draw(); redraw = draw;
+  draw(); redraw = draw; dlg.querySelector(`[data-k="p${S.focus}"]`)?.focus();
 }
 
 /* sezonun renk şeridini resim olarak kaydet */
